@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ Daily Sports Picks</title>
+  <style>
+    :root {
+      --bg: #080c18;
+      --surface: #0f1623;
+      --card: #131c2e;
+      --border: #1e2d45;
+      --border-light: #263548;
+      --accent: #3b82f6;
+      --accent-dim: rgba(59,130,246,0.15);
+      --green: #10b981;
+      --green-dim: rgba(16,185,129,0.15);
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --purple-dim: rgba(167,139,250,0.12);
+      --text: #f0f4ff;
+      --text-dim: #8fa3bf;
+      --text-muted: #4a607a;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    /* ── Header ──────────────────────────── */
+    header {
+      background: linear-gradient(160deg, #0d1f3c 0%, var(--bg) 100%);
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { font-size: 26px; }
+    .logo-text { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    #last-updated { font-size: 12px; color: var(--text-muted); }
+    .btn {
+      background: var(--accent);
+      border: none; color: #fff;
+      padding: 8px 18px; border-radius: 8px;
+      cursor: pointer; font-size: 13px; font-weight: 700;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+    /* ── Top Picks Strip ─────────────────── */
+    #top-strip {
+      background: linear-gradient(90deg, #043024 0%, #0a1428 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+    .strip-label {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1.2px; text-transform: uppercase;
+      color: var(--green); margin-bottom: 10px;
+    }
+    #top-picks-row {
+      display: flex; gap: 10px;
+      overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .tp-card {
+      background: rgba(16,185,129,.12);
+      border: 1px solid rgba(16,185,129,.25);
+      border-radius: 10px; padding: 10px 14px;
+      min-width: 155px; flex-shrink: 0;
+      cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .tp-card:hover { background: rgba(16,185,129,.2); border-color: rgba(16,185,129,.5); }
+    .tp-sport { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .tp-team { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tp-meta { display: flex; align-items: baseline; gap: 5px; margin-top: 5px; }
+    .tp-conf { font-size: 20px; font-weight: 800; color: var(--green); line-height: 1; }
+    .tp-conf-label { font-size: 10px; color: var(--text-muted); }
+
+    /* ── Parlay Section ──────────────────── */
+    #parlay-section {
+      background: linear-gradient(90deg, #140d30 0%, #0a1428 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+    .parlay-inner { max-width: 1300px; margin: 0 auto; }
+    .parlay-hdr { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+    .parlay-hdr-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1.2px; text-transform: uppercase; color: var(--purple);
+    }
+    .parlay-hdr-sub { font-size: 12px; color: var(--text-muted); }
+    .parlay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .parlay-card {
+      background: var(--purple-dim);
+      border: 1px solid rgba(167,139,250,.25);
+      border-radius: 12px; padding: 14px 16px;
+      transition: border-color .2s, background .2s;
+    }
+    .parlay-card:hover { background: rgba(167,139,250,.18); border-color: rgba(167,139,250,.45); }
+    .parlay-card-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: .5px; text-transform: uppercase;
+      color: var(--purple); margin-bottom: 10px;
+    }
+    .parlay-leg { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .parlay-leg-sport { font-size: 11px; color: var(--text-muted); min-width: 52px; }
+    .parlay-leg-team { font-size: 14px; font-weight: 700; flex: 1; }
+    .parlay-leg-conf { font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .parlay-x { color: var(--text-muted); font-size: 11px; font-weight: 700; padding-left: 2px; margin: 3px 0; }
+    .parlay-combined {
+      display: flex; align-items: baseline; gap: 8px;
+      margin-top: 12px; padding-top: 10px;
+      border-top: 1px solid rgba(167,139,250,.2);
+    }
+    .parlay-comb-label { font-size: 11px; color: var(--text-muted); }
+    .parlay-comb-val { font-size: 22px; font-weight: 800; }
+    .parlay-empty { opacity: .5; }
+
+    /* ── Tabs ────────────────────────────── */
+    #tabs {
+      display: flex; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px; overflow-x: auto; scrollbar-width: none;
+    }
+    #tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      padding: 13px 18px; cursor: pointer;
+      font-size: 13px; font-weight: 700;
+      color: var(--text-muted); border-bottom: 2px solid transparent;
+      white-space: nowrap; transition: color .2s, border-color .2s;
+      user-select: none; display: flex; align-items: center; gap: 6px;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-color: var(--accent); }
+    .tab-badge {
+      background: var(--accent); color: #fff;
+      font-size: 10px; font-weight: 700;
+      padding: 1px 6px; border-radius: 20px;
+    }
+
+    /* ── Panels ──────────────────────────── */
+    #content { padding: 0; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel-inner { padding: 20px 24px; max-width: 1300px; margin: 0 auto; }
+
+    /* ── Stats Bar ───────────────────────── */
+    .stats-bar {
+      display: flex; background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 20px; overflow: hidden;
+    }
+    .stat-item {
+      flex: 1; padding: 12px 16px;
+      border-right: 1px solid var(--border); text-align: center;
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-val { font-size: 22px; font-weight: 800; }
+    .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Games Grid ──────────────────────── */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    /* ── Game Card ───────────────────────── */
+    .game-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+      transition: border-color .2s, transform .1s;
+    }
+    .game-card:hover { border-color: var(--border-light); transform: translateY(-1px); }
+    .game-card.is-top { border-color: rgba(16,185,129,.4); }
+
+    .game-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 14px; background: rgba(255,255,255,.025);
+      border-bottom: 1px solid var(--border); font-size: 11px;
+    }
+    .game-venue { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+    .game-time { font-weight: 600; white-space: nowrap; }
+    .game-time.live { color: var(--red); }
+    .game-time.final { color: var(--green); }
+    .game-time.pre { color: var(--text-dim); }
+
+    /* Matchup */
+    .matchup {
+      display: flex; align-items: stretch;
+      padding: 14px 12px 10px; gap: 6px;
+    }
+    .team-col {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; gap: 6px;
+      padding: 12px 8px; border-radius: 10px;
+      border: 1px solid transparent; position: relative;
+    }
+    .team-col.picked { background: var(--accent-dim); border-color: rgba(59,130,246,.3); }
+    .team-col.top-picked { background: var(--green-dim); border-color: rgba(16,185,129,.35); }
+    .pick-pill {
+      position: absolute; top: -9px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px; font-weight: 800; letter-spacing: .5px;
+      padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+    }
+    .pick-pill.std { background: var(--accent); color: #fff; }
+    .pick-pill.top { background: var(--green); color: #fff; }
+
+    .team-logo-wrap { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; }
+    .team-logo { width: 52px; height: 52px; object-fit: contain; }
+    .team-abbr-box {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800; color: var(--text-dim);
+    }
+    .team-name { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.2; }
+    .team-record { font-size: 11px; color: var(--text-muted); }
+    .team-ha { font-size: 10px; color: var(--text-muted); }
+
+    .vs-col {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; color: var(--text-muted);
+      font-size: 11px; font-weight: 700; gap: 3px; padding: 0 2px;
+    }
+    .score-display { font-size: 18px; font-weight: 800; color: var(--text); }
+    .score-sep { font-size: 14px; color: var(--text-muted); }
+
+    /* ── Pitcher Section ─────────────────── */
+    .pitcher-section {
+      margin: 0 14px 12px;
+      background: rgba(255,255,255,.025);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .pitcher-title {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .8px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 8px;
+    }
+    .pitchers-row { display: flex; align-items: center; gap: 6px; }
+    .pitcher-box {
+      flex: 1; padding: 7px 9px;
+      border-radius: 8px; border: 1px solid transparent;
+      min-width: 0;
+    }
+    .pitcher-box.pitcher-edge {
+      background: rgba(16,185,129,.1);
+      border-color: rgba(16,185,129,.3);
+    }
+    .pitcher-box.pitcher-weak {
+      background: rgba(239,68,68,.06);
+      border-color: rgba(239,68,68,.2);
+    }
+    .p-side {
+      font-size: 9px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px;
+    }
+    .p-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-era { font-size: 16px; font-weight: 800; line-height: 1; margin-top: 3px; }
+    .p-rec { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .pitcher-vs {
+      color: var(--text-muted); font-size: 11px;
+      font-weight: 700; padding: 0 2px; flex-shrink: 0;
+    }
+
+    /* ── Pick Section ────────────────────── */
+    .pick-section { padding: 0 14px 14px; }
+    .pick-divider { height: 1px; background: var(--border); margin-bottom: 12px; }
+    .pick-label {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted);
+    }
+    .pick-team { font-size: 15px; font-weight: 800; margin-top: 4px; }
+    .conf-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+    .conf-track { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .conf-fill { height: 100%; border-radius: 3px; transition: width .6s ease; }
+    .conf-num { font-size: 13px; font-weight: 800; min-width: 40px; text-align: right; }
+    .reasons { display: flex; flex-wrap: wrap; gap: 5px; }
+    .reason {
+      font-size: 11px; padding: 3px 9px; border-radius: 6px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(59,130,246,.2); color: #93c5fd;
+    }
+    .reason.green {
+      background: var(--green-dim);
+      border-color: rgba(16,185,129,.2); color: #6ee7b7;
+    }
+    .no-pick { padding: 0 14px 14px; font-size: 12px; color: var(--text-muted); }
+
+    /* ── Loading / Empty ─────────────────── */
+    .loading { text-align: center; padding: 70px 20px; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--text-muted); font-size: 14px; }
+    .empty { text-align: center; padding: 80px 20px; }
+    .empty-icon { font-size: 52px; margin-bottom: 16px; }
+    .empty-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .empty-sub { font-size: 13px; color: var(--text-muted); }
+
+    /* ── Responsive ──────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 14px 16px; }
+      #top-strip, #parlay-section { padding: 12px 16px; }
+      .panel-inner { padding: 16px; }
+      .games-grid { grid-template-columns: 1fr; }
+      .stats-bar { flex-wrap: wrap; }
+      .stat-item { min-width: 50%; }
+      .parlay-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">Daily Sports Picks</div>
+      <div class="logo-sub" id="header-date">Powered by ESPN data</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span id="last-updated"></span>
+    <button class="btn" id="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+  </div>
+</header>
+
+<!-- Top individual picks -->
+<div id="top-strip">
+  <div class="strip-label">🔥 Top Picks Today</div>
+  <div id="top-picks-row"><div style="color:var(--text-muted);font-size:13px;padding:6px 0">Loading picks…</div></div>
+</div>
+
+<!-- Parlay builder -->
+<div id="parlay-section">
+  <div class="parlay-inner">
+    <div class="parlay-hdr">
+      <span class="parlay-hdr-title">🎯 Parlay Builder</span>
+      <span class="parlay-hdr-sub">Best independent picks combined</span>
+    </div>
+    <div class="parlay-grid" id="parlay-grid">
+      <div style="color:var(--text-muted);font-size:13px">Loading…</div>
+    </div>
+  </div>
+</div>
+
+<div id="tabs"></div>
+<div id="content"></div>
+
+<script>
+/* ── Config ─────────────────────────────────── */
+const SPORTS = [
+  { id:'mlb',  name:'MLB',      sport:'baseball',   league:'mlb', emoji:'⚾' },
+  { id:'nba',  name:'NBA',      sport:'basketball', league:'nba', emoji:'🏀' },
+  { id:'nfl',  name:'NFL',      sport:'football',   league:'nfl', emoji:'🏈' },
+  { id:'nhl',  name:'NHL',      sport:'hockey',     league:'nhl', emoji:'🏒' },
+  { id:'npb',  name:'NPB 🇯🇵',  sport:'baseball',   league:'npb', emoji:'⚾' },
+];
+
+let activeTab = 'mlb';
+let allPicksByPort = {};
+
+/* ── Record parsing ──────────────────────────── */
+function parseRecord(records, type) {
+  if (!records || !records.length) return { w:0, l:0, pct:.5, total:0, summary:'—' };
+  let rec;
+  if (type === 'overall') {
+    rec = records.find(r => ['overall','Total','total'].includes(r.name) || r.type==='total');
+  } else if (type === 'home') {
+    rec = records.find(r => r.name==='home' || r.type==='home');
+  } else if (type === 'road') {
+    rec = records.find(r => ['road','away'].includes(r.name) || r.type==='road');
+  } else if (type === 'streak') {
+    rec = records.find(r => r.name==='streak' || r.type==='streak');
+  }
+  if (!rec?.summary) return { w:0, l:0, pct:.5, total:0, summary:'—' };
+  const parts = rec.summary.split('-');
+  const w = parseInt(parts[0]) || 0;
+  const l = parseInt(parts[1]) || 0;
+  return { w, l, pct: (w+l)>0 ? w/(w+l) : .5, total: w+l, summary: rec.summary };
+}
+
+/* ── Pitcher parsing (MLB / NPB) ─────────────── */
+function parseProbable(competitor) {
+  const prob = (competitor.probables || [])[0];
+  if (!prob) return null;
+  const athlete = prob.athlete || {};
+  const stats   = prob.statistics || athlete.statistics || [];
+  const getStat = name => {
+    const s = stats.find(st =>
+      (st.name||'').toLowerCase() === name ||
+      (st.abbreviation||'').toLowerCase() === name
+    );
+    return s?.displayValue != null ? parseFloat(s.displayValue) : null;
+  };
+  const era    = getStat('era');
+  const wins   = getStat('wins') ?? getStat('w');
+  const losses = getStat('losses') ?? getStat('l');
+  return {
+    name:    athlete.shortName || athlete.displayName || 'TBD',
+    era,
+    wins,
+    losses,
+    record:  (wins != null && losses != null) ? `${wins}-${losses}` : null
+  };
+}
+
+// Convert ERA to a quality score: 1 = elite (2.00), 0 = poor (6.50+)
+function eraQuality(era) {
+  if (era == null) return null;
+  return Math.max(0, Math.min(1, (6.5 - era) / 4.5));
+}
+
+/* ── Utility ─────────────────────────────────── */
+function confColor(c) {
+  if (c >= 70) return 'var(--green)';
+  if (c >= 62) return 'var(--yellow)';
+  return 'var(--text-dim)';
+}
+
+function formatTime(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (isNaN(d)) return dateStr;
+  return d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', timeZoneName:'short' });
+}
+
+function gameStatus(comp) {
+  const s = comp.status;
+  if (!s) return { label:'', cls:'pre' };
+  const t = s.type || {};
+  if (t.completed) return { label:'Final', cls:'final' };
+  if (t.state === 'in') {
+    const clk = s.displayClock ? ` ${s.displayClock}` : '';
+    const per = s.period ? ` · ${periodLabel(s.period)}` : '';
+    return { label:`🔴 LIVE${clk}${per}`, cls:'live' };
+  }
+  const time = formatTime(comp.date) || t.shortDetail || '';
+  return { label: time, cls:'pre' };
+}
+
+function periodLabel(p) {
+  return p === 1 ? '1st' : p === 2 ? '2nd' : p === 3 ? '3rd' : `${p}th`;
+}
+
+/* ── Pick algorithm ──────────────────────────── */
+function generatePick(comp, sportId = '') {
+  const competitors = comp.competitors || [];
+  const home = competitors.find(c => c.homeAway === 'home');
+  const away = competitors.find(c => c.homeAway === 'away');
+  if (!home || !away) return null;
+
+  const ho = parseRecord(home.records, 'overall');
+  const ao = parseRecord(away.records, 'overall');
+  const hh = parseRecord(home.records, 'home');
+  const ar = parseRecord(away.records, 'road');
+  if (ho.total + ao.total < 4) return null;
+
+  // Base score: 35% overall + 50% situational + 5% home advantage
+  let homeScore = (ho.pct * .35) + ((hh.total >= 4 ? hh.pct : ho.pct) * .50) + .05;
+  let awayScore = (ao.pct * .35) + ((ar.total >= 4 ? ar.pct : ao.pct) * .50) - .05;
+
+  // Pitcher data — MLB and NPB only
+  let pitcherData = null;
+  if (sportId === 'mlb' || sportId === 'npb') {
+    const hP = parseProbable(home);
+    const aP = parseProbable(away);
+    pitcherData = { home: hP, away: aP };
+
+    const hEQ = eraQuality(hP?.era);
+    const aEQ = eraQuality(aP?.era);
+    if (hEQ != null && aEQ != null) {
+      // Pitcher worth 25%; shrink record weight to 75%
+      homeScore = homeScore * 0.75 + hEQ * 0.25;
+      awayScore = awayScore * 0.75 + aEQ * 0.25;
+    }
+  }
+
+  const pickTeam = homeScore >= awayScore ? home : away;
+  const isHome   = pickTeam === home;
+  const margin   = Math.abs(homeScore - awayScore);
+  const conf     = Math.min(Math.max(Math.round(52 + margin * 170), 52), 86);
+
+  // Build reasons
+  const reasons = [];
+
+  // Pitcher edge (prioritised for baseball)
+  if (pitcherData) {
+    const pickP = isHome ? pitcherData.home : pitcherData.away;
+    const oppP  = isHome ? pitcherData.away : pitcherData.home;
+    if (pickP?.era != null && oppP?.era != null) {
+      const diff = oppP.era - pickP.era;
+      if (diff >= 0.5)  reasons.push({ text: `Pitching edge: ${pickP.name} (${pickP.era.toFixed(2)} ERA)`, green: true });
+      else if (diff <= -0.5) reasons.push({ text: `ERA disadvantage (${pickP.era.toFixed(2)} ERA)` });
+    } else if (pickP?.era != null) {
+      if (pickP.era < 3.50) reasons.push({ text: `${pickP.name}: ${pickP.era.toFixed(2)} ERA`, green: true });
+    }
+  }
+
+  // Streak
+  const streakRec = parseRecord(pickTeam.records, 'streak');
+  if (streakRec.summary !== '—' && streakRec.summary.startsWith('W')) {
+    reasons.push({ text: `On a ${streakRec.summary} streak`, green: true });
+  }
+
+  // Record-based reasons
+  if (isHome) {
+    reasons.push({ text: 'Home field advantage' });
+    if (hh.total >= 5) reasons.push({ text: `${hh.summary} at home` });
+    if (ho.pct > .6)   reasons.push({ text: `Strong season (${ho.summary})` });
+    if (ho.pct > ao.pct + .12) reasons.push({ text: 'Better overall record' });
+  } else {
+    if (ar.total >= 5) reasons.push({ text: `${ar.summary} on the road` });
+    if (ao.pct > .6)   reasons.push({ text: `Elite season (${ao.summary})` });
+    if (ao.pct > ho.pct + .15) reasons.push({ text: 'Dominant record edge', green: true });
+  }
+  if (!reasons.length) reasons.push({ text: isHome ? 'Slight home advantage' : 'Marginally better road form' });
+
+  return { pickTeam, isHome, conf, reasons, home, away, pitcherData };
+}
+
+/* ── Logo HTML ───────────────────────────────── */
+function logoHTML(team) {
+  if (team.logo) {
+    return `<img class="team-logo" src="${team.logo}" alt="${team.abbreviation||''}"
+      onerror="this.outerHTML='<div class=\\"team-abbr-box\\">${team.abbreviation||'?'}</div>'">`;
+  }
+  return `<div class="team-abbr-box">${team.abbreviation||'?'}</div>`;
+}
+
+/* ── Pitcher matchup block ───────────────────── */
+function renderPitcherMatchup(pitcherData) {
+  if (!pitcherData) return '';
+  const { home: hP, away: aP } = pitcherData;
+  if (!hP && !aP) return '';
+
+  const hasEraData = hP?.era != null && aP?.era != null;
+  const homeEdge   = hasEraData && hP.era < aP.era - 0.4;
+  const awayEdge   = hasEraData && aP.era < hP.era - 0.4;
+
+  const pitcherBox = (p, side, isEdge, isWeak) => {
+    if (!p) return `<div class="pitcher-box"><div class="p-side">${side}</div><div class="p-name">TBD</div><div class="p-rec">—</div></div>`;
+    const eraColor = p.era != null
+      ? (p.era < 3.00 ? 'var(--green)' : p.era < 4.50 ? 'var(--text)' : 'var(--yellow)')
+      : 'var(--text-muted)';
+    return `<div class="pitcher-box ${isEdge ? 'pitcher-edge' : isWeak ? 'pitcher-weak' : ''}">
+      <div class="p-side">${side}</div>
+      <div class="p-name">${p.name}</div>
+      ${p.era != null ? `<div class="p-era" style="color:${eraColor}">${p.era.toFixed(2)} ERA</div>` : ''}
+      ${p.record ? `<div class="p-rec">${p.record} W-L</div>` : ''}
+    </div>`;
+  };
+
+  return `<div class="pitcher-section">
+    <div class="pitcher-title">⚾ Starting Pitchers</div>
+    <div class="pitchers-row">
+      ${pitcherBox(aP, 'Away', awayEdge, homeEdge)}
+      <div class="pitcher-vs">vs</div>
+      ${pitcherBox(hP, 'Home', homeEdge, awayEdge)}
+    </div>
+  </div>`;
+}
+
+/* ── Game card ───────────────────────────────── */
+function renderGame(event, topSet, sportId = '') {
+  const comp = event.competitions?.[0];
+  if (!comp) return '';
+  const home = (comp.competitors||[]).find(c => c.homeAway==='home');
+  const away = (comp.competitors||[]).find(c => c.homeAway==='away');
+  if (!home || !away) return '';
+
+  const pick   = generatePick(comp, sportId);
+  const st     = gameStatus(comp);
+  const isTop  = topSet.has(event.id);
+
+  const homeRec = parseRecord(home.records,'overall');
+  const awayRec = parseRecord(away.records,'overall');
+
+  const homePicked = pick?.pickTeam === home;
+  const awayPicked = pick?.pickTeam === away;
+  const homeClass  = homePicked ? (isTop ? 'top-picked' : 'picked') : '';
+  const awayClass  = awayPicked ? (isTop ? 'top-picked' : 'picked') : '';
+
+  const homeScr = comp.competitors.find(c=>c.homeAway==='home')?.score;
+  const awayScr = comp.competitors.find(c=>c.homeAway==='away')?.score;
+  const showScore = st.cls === 'live' || st.cls === 'final';
+
+  const venue = comp.venue?.fullName || '';
+  const tv    = (comp.broadcasts||[]).flatMap(b=>b.names||[]).slice(0,2).join(', ');
+  const cc    = pick ? confColor(pick.conf) : 'var(--text-muted)';
+
+  // Pitcher data for MLB/NPB (get even if no pick)
+  const isBaseball = sportId === 'mlb' || sportId === 'npb';
+  const pitcherData = isBaseball
+    ? (pick?.pitcherData || { home: parseProbable(home), away: parseProbable(away) })
+    : null;
+
+  return `
+  <div class="game-card ${isTop ? 'is-top' : ''}">
+    <div class="game-meta">
+      <span class="game-venue">${[venue, tv].filter(Boolean).join(' · ') || 'TBD'}</span>
+      <span class="game-time ${st.cls}">${st.label || '—'}</span>
+    </div>
+    <div class="matchup">
+      <div class="team-col ${awayClass}">
+        ${awayPicked ? `<div class="pick-pill ${isTop?'top':'std'}">✓ PICK</div>` : ''}
+        <div class="team-logo-wrap">${logoHTML(away.team)}</div>
+        <div class="team-name">${away.team.shortDisplayName||away.team.name}</div>
+        <div class="team-record">${awayRec.summary}</div>
+        <div class="team-ha">Away</div>
+      </div>
+      <div class="vs-col">
+        ${showScore
+          ? `<div class="score-display">${awayScr}</div><div class="score-sep">–</div><div class="score-display">${homeScr}</div>`
+          : `<div style="font-size:12px;color:var(--text-muted)">@</div>`
+        }
+      </div>
+      <div class="team-col ${homeClass}">
+        ${homePicked ? `<div class="pick-pill ${isTop?'top':'std'}">✓ PICK</div>` : ''}
+        <div class="team-logo-wrap">${logoHTML(home.team)}</div>
+        <div class="team-name">${home.team.shortDisplayName||home.team.name}</div>
+        <div class="team-record">${homeRec.summary}</div>
+        <div class="team-ha">Home</div>
+      </div>
+    </div>
+    ${renderPitcherMatchup(pitcherData)}
+    ${pick ? `
+    <div class="pick-section">
+      <div class="pick-divider"></div>
+      <div class="pick-label">Recommended Pick</div>
+      <div class="pick-team" style="color:${cc}">${pick.pickTeam.team.displayName}</div>
+      <div class="conf-row">
+        <div class="conf-track"><div class="conf-fill" style="width:${pick.conf}%;background:${cc}"></div></div>
+        <div class="conf-num" style="color:${cc}">${pick.conf}%</div>
+      </div>
+      <div class="reasons">
+        ${pick.reasons.map(r=>`<span class="reason ${r.green?'green':''}">${r.text}</span>`).join('')}
+      </div>
+    </div>` : `<div class="no-pick">Not enough season data yet for this matchup.</div>`}
+  </div>`;
+}
+
+/* ── Panel ───────────────────────────────────── */
+function renderPanel(sportId, events) {
+  const panelEl = document.getElementById(`panel-${sportId}`);
+  if (!panelEl) return;
+
+  if (!events.length) {
+    panelEl.innerHTML = `<div class="panel-inner"><div class="empty">
+      <div class="empty-icon">${SPORTS.find(s=>s.id===sportId)?.emoji||'🏅'}</div>
+      <div class="empty-title">No games scheduled today</div>
+      <div class="empty-sub">Check back during the active season.</div>
+    </div></div>`;
+    return;
+  }
+
+  const ranked = events.map(e => {
+    const comp = e.competitions?.[0];
+    if (!comp) return null;
+    const pick = generatePick(comp, sportId);
+    return pick ? { event: e, pick } : null;
+  }).filter(Boolean).sort((a,b) => b.pick.conf - a.pick.conf);
+
+  const topSet = new Set(ranked.slice(0,3).map(r=>r.event.id));
+  const liveCount = events.filter(e=>e.competitions?.[0]?.status?.type?.state==='in').length;
+  const pickCount = ranked.length;
+  const avgConf   = pickCount ? Math.round(ranked.reduce((s,p)=>s+p.pick.conf,0)/pickCount) : 0;
+
+  panelEl.innerHTML = `<div class="panel-inner">
+    <div class="stats-bar">
+      <div class="stat-item"><div class="stat-val">${events.length}</div><div class="stat-lbl">Games Today</div></div>
+      ${liveCount ? `<div class="stat-item"><div class="stat-val" style="color:var(--red)">${liveCount}</div><div class="stat-lbl">Live Now</div></div>` : ''}
+      <div class="stat-item"><div class="stat-val">${pickCount}</div><div class="stat-lbl">Analyzed</div></div>
+      ${avgConf ? `<div class="stat-item"><div class="stat-val" style="color:${confColor(avgConf)}">${avgConf}%</div><div class="stat-lbl">Avg Confidence</div></div>` : ''}
+    </div>
+    <div class="games-grid">
+      ${events.map(e => renderGame(e, topSet, sportId)).join('')}
+    </div>
+  </div>`;
+}
+
+/* ── Parlay builder ──────────────────────────── */
+function buildParlay(n, flatPicks) {
+  const sorted = [...flatPicks].sort((a,b) => b.pick.conf - a.pick.conf);
+  const legs = [];
+  for (const item of sorted) {
+    if (legs.length >= n) break;
+    if (!legs.some(l => l.event.id === item.event.id)) legs.push(item);
+  }
+  if (legs.length < n) return null;
+  const combined = Math.round(legs.reduce((p, l) => p * (l.pick.conf / 100), 1) * 100);
+  return { legs, combined };
+}
+
+function renderParlaySection(flatPicks) {
+  const grid = document.getElementById('parlay-grid');
+  if (!grid) return;
+
+  const p2 = buildParlay(2, flatPicks);
+  const p3 = buildParlay(3, flatPicks);
+
+  if (!p2 && !p3) {
+    grid.innerHTML = `<div style="color:var(--text-muted);font-size:13px;grid-column:span 2">No parlay available — check when games are scheduled.</div>`;
+    return;
+  }
+
+  const parlayCard = (parlay, label) => {
+    if (!parlay) return `<div class="parlay-card parlay-empty"><div class="parlay-card-title">${label}</div><div style="color:var(--text-muted);font-size:13px;margin-top:8px">Not enough picks today</div></div>`;
+
+    const legHTML = parlay.legs.map((item, i) => {
+      const sport = SPORTS.find(s => s.id === item.sportId) || { emoji:'🏅', name: (item.sportId||'').toUpperCase() };
+      const team  = item.pick.pickTeam.team;
+      const name  = team.shortDisplayName || team.name;
+      const cc    = confColor(item.pick.conf);
+      return `${i > 0 ? '<div class="parlay-x">×</div>' : ''}
+        <div class="parlay-leg">
+          <span class="parlay-leg-sport">${sport.emoji} ${sport.name}</span>
+          <span class="parlay-leg-team">${name}</span>
+          <span class="parlay-leg-conf" style="color:${cc}">${item.pick.conf}%</span>
+        </div>`;
+    }).join('');
+
+    const combColor = confColor(parlay.combined + 12);
+    const firstSport = parlay.legs[0]?.sportId;
+    return `<div class="parlay-card" onclick="switchTab('${firstSport}')">
+      <div class="parlay-card-title">${label}</div>
+      ${legHTML}
+      <div class="parlay-combined">
+        <span class="parlay-comb-label">Combined probability:</span>
+        <span class="parlay-comb-val" style="color:${combColor}">${parlay.combined}%</span>
+      </div>
+    </div>`;
+  };
+
+  grid.innerHTML = parlayCard(p2, '🎰 2-Pick Parlay') + parlayCard(p3, '🎲 3-Pick Parlay');
+}
+
+/* ── Top picks strip ─────────────────────────── */
+function renderTopStrip(flatPicks) {
+  const row = document.getElementById('top-picks-row');
+  const sorted = [...flatPicks].sort((a,b) => b.pick.conf - a.pick.conf).slice(0,6);
+  if (!sorted.length) {
+    row.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:6px 0">No picks available — check when games are scheduled.</div>`;
+    return;
+  }
+  row.innerHTML = sorted.map(item => {
+    const sport = SPORTS.find(s => s.id === item.sportId) || { emoji:'🏅', name:'' };
+    const team  = item.pick.pickTeam.team;
+    const name  = team.shortDisplayName || team.name;
+    const cc    = confColor(item.pick.conf);
+    return `<div class="tp-card" onclick="switchTab('${item.sportId}')">
+      <div class="tp-sport">${sport.emoji} ${sport.name}</div>
+      <div class="tp-team">${name}</div>
+      <div class="tp-meta"><span class="tp-conf" style="color:${cc}">${item.pick.conf}%</span><span class="tp-conf-label">confidence</span></div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Tab switch ──────────────────────────────── */
+function switchTab(sportId) {
+  activeTab = sportId;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.id === sportId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${sportId}`));
+}
+
+/* ── Fetch ───────────────────────────────────── */
+async function fetchSport(s) {
+  try {
+    const res = await fetch(
+      `https://site.api.espn.com/apis/site/v2/sports/${s.sport}/${s.league}/scoreboard`,
+      { cache:'no-cache' }
+    );
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    return data.events || [];
+  } catch(e) {
+    console.warn(`[${s.id}] fetch failed:`, e.message);
+    return [];
+  }
+}
+
+/* ── Main ────────────────────────────────────── */
+async function loadAll() {
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = true; btn.textContent = '↻ Loading…';
+
+  const now = new Date();
+  document.getElementById('header-date').textContent =
+    now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  document.getElementById('last-updated').textContent =
+    `Updated ${now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`;
+
+  // Skeleton tabs & panels
+  document.getElementById('tabs').innerHTML = SPORTS.map(s =>
+    `<div class="tab ${s.id===activeTab?'active':''}" data-id="${s.id}" onclick="switchTab('${s.id}')">${s.emoji} ${s.name}</div>`
+  ).join('');
+  document.getElementById('content').innerHTML = SPORTS.map(s =>
+    `<div class="panel ${s.id===activeTab?'active':''}" id="panel-${s.id}">
+       <div class="panel-inner"><div class="loading"><div class="spinner"></div><div class="loading-text">Fetching ${s.name} games…</div></div></div>
+     </div>`
+  ).join('');
+  document.getElementById('parlay-grid').innerHTML = `<div style="color:var(--text-muted);font-size:13px">Loading…</div>`;
+  document.getElementById('top-picks-row').innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:6px 0">Loading picks…</div>`;
+
+  // Fetch all sports in parallel
+  allPicksByPort = {};
+  const results = await Promise.all(SPORTS.map(async s => ({ id: s.id, events: await fetchSport(s) })));
+
+  const allFlatPicks = [];
+
+  for (const { id, events } of results) {
+    renderPanel(id, events);
+
+    const picks = events.map(e => {
+      const comp = e.competitions?.[0];
+      if (!comp) return null;
+      const pick = generatePick(comp, id);
+      return pick ? { event: e, pick, sportId: id } : null;
+    }).filter(Boolean).sort((a,b) => b.pick.conf - a.pick.conf);
+
+    picks.forEach(p => allFlatPicks.push(p));
+    if (picks.length) allPicksByPort[id] = picks.slice(0,3);
+
+    const tab = document.querySelector(`.tab[data-id="${id}"]`);
+    if (tab && events.length > 0) tab.innerHTML += `<span class="tab-badge">${events.length}</span>`;
+  }
+
+  renderTopStrip(allFlatPicks);
+  renderParlaySection(allFlatPicks);
+
+  btn.disabled = false; btn.textContent = '↻ Refresh';
+}
+
+loadAll();
+</script>
+</body>
+</html>
